@@ -1,0 +1,81 @@
+---
+// GitBook-style docs shell for /blog: post navigation on the left, content in the middle,
+// "On this page" outline on the right (only when headings are passed).
+import type { MarkdownHeading } from 'astro';
+import { getCollection } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+	title: string;
+	description?: string;
+	currentId?: string;
+	headings?: MarkdownHeading[];
+}
+
+const { title, description, currentId, headings = [] } = Astro.props;
+const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft)).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const groups = new Map<number, typeof posts>();
+for (const post of posts) {
+	const year = post.data.pubDate.getFullYear();
+	groups.set(year, [...(groups.get(year) ?? []), post]);
+}
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout title={title} description={description}>
+	<div class:list={['docs', { 'has-toc': toc.length > 0 }]}>
+		<details class="docs-nav" open data-docs-nav>
+			<summary>All posts</summary>
+			<nav aria-label="Blog posts">
+				<a class="docs-nav-home" href="/blog/" aria-current={currentId ? undefined : 'page'}>Overview</a>
+				{[...groups].map(([year, list]) => (
+					<div class="docs-nav-group">
+						<p class="docs-nav-label">{year}</p>
+						<ul>
+							{list.map((post) => (
+								<li><a href={`/blog/${post.id}/`} aria-current={post.id === currentId ? 'page' : undefined}>{post.data.title}</a></li>
+							))}
+						</ul>
+					</div>
+				))}
+			</nav>
+		</details>
+
+		<div class="docs-main"><slot /></div>
+
+		{toc.length > 0 && (
+			<aside class="docs-toc" aria-label="On this page">
+				<p class="docs-nav-label">On this page</p>
+				<ul>
+					{toc.map((h) => (
+						<li class={`depth-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+					))}
+				</ul>
+			</aside>
+		)}
+	</div>
+</BaseLayout>
+
+<script>
+	// The nav is open by default (so it works without JS); collapse it on narrow screens.
+	const nav = document.querySelector<HTMLDetailsElement>('[data-docs-nav]');
+	const narrow = matchMedia('(max-width: 850px)');
+	const sync = () => { if (nav) nav.open = !narrow.matches; };
+	sync();
+	narrow.addEventListener('change', sync);
+
+	// Highlight the outline entry for the section currently being read.
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('.docs-toc a')];
+	const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
+	if (targets.length) {
+		const setActive = () => {
+			let current = targets[0];
+			for (const t of targets) if (t.getBoundingClientRect().top < innerHeight * 0.3) current = t;
+			links.forEach((a) => a.toggleAttribute('data-active', a.hash === `#${encodeURIComponent(current.id)}` || a.hash === `#${current.id}`));
+		};
+		setActive();
+		addEventListener('scroll', setActive, { passive: true });
+	}
+</script>

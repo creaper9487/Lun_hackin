@@ -1,5 +1,7 @@
 # build output
 dist/
+# firebase cache
+.firebase/
 # generated types
 .astro/
 

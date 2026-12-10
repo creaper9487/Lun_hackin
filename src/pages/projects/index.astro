@@ -1,8 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { awards, competitions } from '../../data/awards';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const projectTitle = new Map(projects.map((project) => [project.id, project.data.title]));
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
@@ -24,5 +26,26 @@ const pad = (n: number) => String(n).padStart(2, '0');
 				</li>
 			))}
 		</ul>
+
+		<section class="awards" aria-labelledby="awards-title">
+			<header class="listing-head awards-head">
+				<p class="eyebrow">AWARDS & COMPETITIONS</p>
+				<h2 id="awards-title">Awards</h2>
+			</header>
+			<ul class="award-list">
+				{[...awards, ...competitions].map((award) => (
+					<li class:list={{ 'is-entry': award.result === 'Participant' }}>
+						<span class="award-year">{award.year ?? '—'}</span>
+						<span class="award-title">
+							{award.link ? <a href={award.link}>{award.title} <span aria-hidden="true">↗</span></a> : award.title}
+							{award.project && projectTitle.has(award.project) && (
+								<a class="award-project" href={`/projects/${award.project}/`}>{projectTitle.get(award.project)}</a>
+							)}
+						</span>
+						<span class="award-result">{award.result}</span>
+					</li>
+				))}
+			</ul>
+		</section>
 	</section>
 </BaseLayout>

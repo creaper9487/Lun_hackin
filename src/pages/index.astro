@@ -6,18 +6,20 @@ import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
 	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const allProjects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+// the homepage shows featured projects only; /projects lists them all
+const projects = allProjects.filter((project) => project.data.featured);
 const projectHref = (id: string) => `/projects/${id}/`;
-const projectById = new Map(projects.map((project) => [project.id, project]));
+const projectById = new Map(allProjects.map((project) => [project.id, project]));
 
 const experience = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
 // the back of each Works card is the experience entry at the same position
 const flipTone = (tone: string) => (tone === 'blue' ? 'pink' : 'blue');
 
 const interests = [
-	{ title: 'Smart contracts', description: "Move and Sui's object model, and making permissions and the flow of assets obvious at a glance.", tag: 'MOVE / SUI', keywords: ['Object model', 'Permissions', 'Custody'], related: ['sup-wallet'] },
-	{ title: 'Interaction experiments', description: 'Turning small ideas into interfaces you can touch, and watching how tiny details change how it feels.', tag: 'FRONTEND', keywords: ['Micro-interactions', 'Scroll stories', 'Motion'], related: ['interaction-lab'] },
-	{ title: 'Web craft', description: 'Finding a simple, maintainable way to combine Astro, React and Vue.', tag: 'WEB / UI', keywords: ['Islands', 'Content collections', 'i18n'], related: ['lun-hackin'] },
+	{ title: 'Smart contracts', description: "Move and Sui's object model, and making permissions and the flow of assets obvious at a glance.", tag: 'MOVE / SUI', keywords: ['Object model', 'Permissions', 'Custody'], related: ['sup-wallet', 'seawallet', 'zygarde'] },
+	{ title: 'Interaction experiments', description: 'Turning small ideas into interfaces you can touch, and watching how tiny details change how it feels.', tag: 'FRONTEND', keywords: ['Micro-interactions', 'Scroll stories', 'Motion'], related: ['lun-hackin', 'super-kits'] },
+	{ title: 'Web craft', description: 'Finding a simple, maintainable way to combine Astro, React and Vue.', tag: 'WEB / UI', keywords: ['Islands', 'Content collections', 'i18n'], related: ['lun-hackin', 'bermudao'] },
 ];
 const pad = (n: number) => String(n).padStart(2, '0');
 

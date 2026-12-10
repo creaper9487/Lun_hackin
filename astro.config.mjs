@@ -8,8 +8,8 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-	// TODO: replace with the real domain (required for sitemap / RSS / canonical URLs)
-	site: 'https://example.com',
+	// Firebase Hosting default domain; swap in a custom domain once one is connected
+	site: 'https://lun-hackin.web.app',
 	i18n: {
 		defaultLocale: 'en',
 		locales: ['en', 'zh-tw'],
