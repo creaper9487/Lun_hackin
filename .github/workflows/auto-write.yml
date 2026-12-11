@@ -154,6 +154,7 @@ jobs:
         if: steps.resolve.outputs.mode == 'discovery'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TOPIC: ${{ steps.resolve.outputs.topic }}
           INPUT_URL: ${{ steps.resolve.outputs.url }}
           INPUT_INSTRUCTIONS: ${{ steps.resolve.outputs.instructions }}
