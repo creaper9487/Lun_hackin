@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 }
 
 const { project, index, total, next } = Astro.props;
-const { title, description, year, stack, tone, repo, site } = project.data;
+const { title, description, year, stack, tone, role, status, awards, repo, site } = project.data;
 const { Content } = await render(project);
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
@@ -28,7 +28,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 		<dl class="project-facts">
 			<div><dt>YEAR</dt><dd>{year}</dd></div>
+			{role && <div><dt>ROLE</dt><dd>{role}</dd></div>}
 			<div><dt>STACK</dt><dd>{stack.join(', ')}</dd></div>
+			{status && <div><dt>STATUS</dt><dd class="status-cell">{status}</dd></div>}
+			{awards.length > 0 && <div><dt>AWARD</dt><dd>{awards.join(' / ')}</dd></div>}
 			{repo && <div><dt>SOURCE</dt><dd><a href={repo}>GitHub <span aria-hidden="true">↗</span></a></dd></div>}
 			{site && <div><dt>SITE</dt><dd><a href={site}>Visit <span aria-hidden="true">↗</span></a></dd></div>}
 		</dl>

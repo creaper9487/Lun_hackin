@@ -1,22 +1,30 @@
 ---
 import { getCollection } from 'astro:content';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogShell from '../../layouts/BlogShell.astro';
 
 const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft)).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+const pad = (n: number) => String(n).padStart(2, '0');
+const formatDate = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 ---
 
-<BaseLayout title="Blog">
-	<h1>Blog</h1>
-	<ul>
-		{
-			posts.map((post) => (
-				<li>
-					<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-					<time datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
-				</li>
-			))
-		}
-	</ul>
-</BaseLayout>
+<BlogShell title="Blog" description="Notes and experiments on front-end, interaction and whatever I am building.">
+	<header class="post-head">
+		<p class="post-meta"><span>WRITING</span><span>{pad(posts.length)} posts</span></p>
+		<h1>Blog</h1>
+		<p class="post-lede">Notes and experiments on front-end, interaction and whatever I am building.</p>
+	</header>
+	<div class="article-list blog-list">
+		{posts.length ? posts.map((post) => (
+			<a class="article-row" href={`/blog/${post.id}/`}>
+				<div class="article-copy">
+					<h3>{post.data.title}</h3>
+					<p>{post.data.description}</p>
+					{post.data.tags.length > 0 && <div class="tag-list">{post.data.tags.map((tag) => <span>{tag}</span>)}</div>}
+				</div>
+				<time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+			</a>
+		)) : <p class="empty-note">No posts yet.</p>}
+	</div>
+</BlogShell>
