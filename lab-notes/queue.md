@@ -10,6 +10,8 @@
 
 - 日期是「最早可以做的日子」，不是截止日。
 - 只放網址也可以，例如 `- [ ] https://example.com/some-demo · 研究它的捲動效果`。
+- 可加選用前綴指定模式：`[discovery]` 只給省額度文章腳本（`scripts/auto-discovery.mjs`）執行；`[lab]` 只給互動實驗排程（`frontend-lab`）執行；未標記則預設由 `discovery` 優先處理。
+- 臨時想寫最新熱點，也可以直接在 GitHub 開一則 Issue 並加上 `write`（純文章）或 `write-lab`（互動實驗）標籤，會立即執行並自動發佈。
 - 可以直接在 GitHub 網頁上編輯並 commit，下次執行時會自動 pull。本機改了但沒 commit 也可以，它會一起 commit。
 
 ## 待做

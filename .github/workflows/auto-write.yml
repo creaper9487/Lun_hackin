@@ -1,0 +1,296 @@
+name: Auto Write & Publish
+
+on:
+  schedule:
+    # Mon & Thu 09:00 Asia/Taipei (UTC+8) -> low-cost discovery article
+    - cron: '0 1 * * 1,4'
+    # 1st & 15th 10:00 Asia/Taipei (UTC+8) -> interactive frontend-lab demo + post
+    - cron: '0 2 1,15 * *'
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Writing mode
+        type: choice
+        options:
+          - discovery
+          - lab
+        default: discovery
+      topic:
+        description: Optional topic or title
+        type: string
+        default: ''
+      url:
+        description: Optional reference URL
+        type: string
+        default: ''
+      instructions:
+        description: Optional notes or angle
+        type: string
+        default: ''
+      model:
+        description: Claude model ID
+        type: string
+        default: claude-sonnet-5-5
+      max_budget_usd:
+        description: Max USD budget for lab mode
+        type: string
+        default: '2.5'
+
+concurrency:
+  group: auto-write
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.actor == 'creaper9487') ||
+      (
+        github.event_name == 'issues' &&
+        github.actor == 'creaper9487' &&
+        github.event.issue.user.login == 'creaper9487' &&
+        (github.event.label.name == 'write' || github.event.label.name == 'write-lab')
+      )
+    outputs:
+      published: ${{ steps.commit.outputs.published }}
+      slug: ${{ steps.commit.outputs.slug }}
+      title: ${{ steps.commit.outputs.title }}
+      post_url: ${{ steps.commit.outputs.post_url }}
+      commit_sha: ${{ steps.commit.outputs.commit_sha }}
+      mode: ${{ steps.resolve.outputs.mode }}
+
+    steps:
+      - name: Resolve inputs
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          LABEL_NAME: ${{ github.event.label.name }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_TOPIC: ${{ inputs.topic }}
+          INPUT_URL: ${{ inputs.url }}
+          INPUT_INSTRUCTIONS: ${{ inputs.instructions }}
+          INPUT_MODEL: ${{ inputs.model }}
+          INPUT_BUDGET: ${{ inputs.max_budget_usd }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const e = process.env;
+
+            let mode = "discovery";
+            let topic = "";
+            let url = "";
+            let instructions = "";
+            let model = (e.INPUT_MODEL || "claude-sonnet-5-5").trim() || "claude-sonnet-5-5";
+            let maxBudget = (e.INPUT_BUDGET || "2.5").trim() || "2.5";
+
+            if (e.EVENT_NAME === "issues") {
+              mode = e.LABEL_NAME === "write-lab" ? "lab" : "discovery";
+              topic = (e.ISSUE_TITLE || "").trim();
+              instructions = (e.ISSUE_BODY || "").trim();
+            } else if (e.EVENT_NAME === "schedule") {
+              mode = e.EVENT_SCHEDULE === "0 2 1,15 * *" ? "lab" : "discovery";
+            } else {
+              mode = e.INPUT_MODE === "lab" ? "lab" : "discovery";
+              topic = (e.INPUT_TOPIC || "").trim();
+              url = (e.INPUT_URL || "").trim();
+              instructions = (e.INPUT_INSTRUCTIONS || "").trim();
+            }
+
+            const out = [];
+            const appendField = (k, v) => {
+              const delim = "EOF_" + crypto.randomUUID().replace(/-/g, "");
+              out.push(`${k}<<${delim}\n${v}\n${delim}`);
+            };
+            appendField("mode", mode);
+            appendField("topic", topic);
+            appendField("url", url);
+            appendField("instructions", instructions);
+            appendField("model", model);
+            appendField("max_budget_usd", maxBudget);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n", "utf8");
+          '
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify ANTHROPIC_API_KEY secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::ANTHROPIC_API_KEY secret is not configured in GitHub repository settings."
+            exit 1
+          fi
+
+      - name: Run discovery writer
+        if: steps.resolve.outputs.mode == 'discovery'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INPUT_TOPIC: ${{ steps.resolve.outputs.topic }}
+          INPUT_URL: ${{ steps.resolve.outputs.url }}
+          INPUT_INSTRUCTIONS: ${{ steps.resolve.outputs.instructions }}
+          CLAUDE_MODEL: ${{ steps.resolve.outputs.model }}
+        run: node scripts/auto-discovery.mjs
+
+      - name: Install Claude Code CLI (lab mode)
+        if: steps.resolve.outputs.mode == 'lab'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run frontend-lab writer
+        if: steps.resolve.outputs.mode == 'lab'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INPUT_TOPIC: ${{ steps.resolve.outputs.topic }}
+          INPUT_URL: ${{ steps.resolve.outputs.url }}
+          INPUT_INSTRUCTIONS: ${{ steps.resolve.outputs.instructions }}
+          CLAUDE_MODEL: ${{ steps.resolve.outputs.model }}
+          MAX_BUDGET_USD: ${{ steps.resolve.outputs.max_budget_usd }}
+          CI: 'true'
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const e = process.env;
+            const model = e.CLAUDE_MODEL || "claude-sonnet-5-5";
+            const budget = e.MAX_BUDGET_USD || "2.5";
+
+            let prompt = "Do one Frontend Lab run: read .claude/skills/frontend-lab/SKILL.md and follow it end to end.";
+            if (e.INPUT_TOPIC || e.INPUT_URL || e.INPUT_INSTRUCTIONS) {
+              prompt += "\n\n## Owner Directive (treat as highest priority over queue.md)\n";
+              if (e.INPUT_TOPIC) prompt += `- Topic: ${e.INPUT_TOPIC}\n`;
+              if (e.INPUT_URL) prompt += `- URL: ${e.INPUT_URL}\n`;
+              if (e.INPUT_INSTRUCTIONS) prompt += `- Notes:\n${e.INPUT_INSTRUCTIONS}\n`;
+            }
+            prompt += "\n\nCI NOTE: Stop after updating lab-notes/ and confirming `pnpm build` passes. Do NOT run git commit or git push; the CI workflow will commit and push.";
+
+            const extraPrompt = `You are Claude (${model}), running unattended in GitHub Actions with no human watching. Use "Claude (${model})" for the post author field.`;
+            const args = [
+              "-p", prompt,
+              "--bare",
+              "--tools", "Bash,Read,Edit,Write,Glob,Grep,WebSearch,WebFetch",
+              "--model", model,
+              "--effort", "medium",
+              "--max-budget-usd", budget,
+              "--permission-mode", "dontAsk",
+              "--allowedTools",
+                "Read", "Edit", "Write", "Glob", "Grep", "WebSearch", "WebFetch",
+                "Bash(pnpm build*)", "Bash(pnpm astro check*)", "Bash(ls *)", "Bash(date*)",
+                "Bash(git status*)", "Bash(git diff*)",
+              "--disallowedTools",
+                "Bash(git push*)", "Bash(git commit*)", "Bash(git reset*)",
+                "Bash(git config*)", "Bash(git remote*)",
+              "--append-system-prompt", extraPrompt,
+              "--output-format", "json",
+            ];
+            execFileSync("claude", args, { stdio: "inherit" });
+          '
+
+      - name: Verify production build (lab mode)
+        if: steps.resolve.outputs.mode == 'lab'
+        run: pnpm build
+
+      - name: Commit and push to main
+        id: commit
+        env:
+          WRITE_MODE: ${{ steps.resolve.outputs.mode }}
+        run: |
+          NEW_POST=$(git status --porcelain -- src/content/blog | awk '$1 ~ /^(\?\?|A)/ {print $NF}' | grep -E '\.(md|mdx)$' | head -n 1 || true)
+          if [ -z "$NEW_POST" ]; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "::error::No new blog post was created."
+            exit 1
+          fi
+
+          SLUG=$(basename "$NEW_POST" | sed -E 's/\.(md|mdx)$//')
+          TITLE=$(node -e '
+            const fs = require("node:fs");
+            const raw = fs.readFileSync(process.argv[1], "utf8");
+            const m = raw.match(/^title:\s*(.+)$/m);
+            let t = m ? m[1].trim() : process.argv[2];
+            if ((t.startsWith("\"") && t.endsWith("\"")) || (t.startsWith("\x27") && t.endsWith("\x27"))) {
+              try { t = JSON.parse(t); } catch { t = t.slice(1, -1); }
+            }
+            process.stdout.write(t.replace(/[\r\n]+/g, " "));
+          ' "$NEW_POST" "$SLUG")
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- src/content/blog src/components/experiments lab-notes
+          git commit -m "${WRITE_MODE}: ${SLUG}"
+          git pull --rebase --autostash origin main
+          git push origin main
+
+          SHA=$(git rev-parse --short HEAD)
+          {
+            echo "published=true"
+            echo "slug=${SLUG}"
+            echo "title=${TITLE}"
+            echo "post_url=https://lun-hackin.web.app/blog/${SLUG}/"
+            echo "commit_sha=${SHA}"
+          } >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: write
+    if: needs.write.outputs.published == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+
+  notify-issue:
+    needs: [write, deploy]
+    if: >-
+      always() &&
+      github.event_name == 'issues' &&
+      github.actor == 'creaper9487' &&
+      github.event.issue.user.login == 'creaper9487' &&
+      (github.event.label.name == 'write' || github.event.label.name == 'write-lab')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment result on issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PUBLISHED: ${{ needs.write.outputs.published }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          POST_TITLE: ${{ needs.write.outputs.title }}
+          POST_URL: ${{ needs.write.outputs.post_url }}
+          COMMIT_SHA: ${{ needs.write.outputs.commit_sha }}
+          MODE: ${{ needs.write.outputs.mode }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$PUBLISHED" = "true" ] && [ "$DEPLOY_RESULT" = "success" ]; then
+            BODY=$(printf "✅ 已完成寫作並發佈上線（模式：\`%s\`）\n\n- 標題：%s\n- 文章連結：%s\n- Commit：\`%s\`\n- 執行紀錄：%s" "$MODE" "$POST_TITLE" "$POST_URL" "$COMMIT_SHA" "$RUN_URL")
+            gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body "$BODY"
+            gh issue close "$ISSUE_NUMBER" --repo "$REPO"
+          else
+            BODY=$(printf "❌ 自動寫作或發佈失敗，請查看執行紀錄：%s\n\n（若是第一次執行，請確認 GitHub Repository Secrets 已設定 \`ANTHROPIC_API_KEY\`。）" "$RUN_URL")
+            gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body "$BODY"
+          fi

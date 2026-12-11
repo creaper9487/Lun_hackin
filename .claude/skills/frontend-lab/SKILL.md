@@ -18,7 +18,9 @@ Nobody is watching while this runs. Work carefully, keep scope small, and never 
 
 ### 1a. Booked topics come first
 
-`lab-notes/queue.md` is the owner's booking list. Take the **first** unchecked item (`- [ ]`) under **待做** whose date is today or earlier, or that has no date. Items with a future date wait.
+If the prompt includes an explicit **Owner Directive** (for example, from a GitHub Issue or manual workflow dispatch), treat that directive as highest priority and skip step 1b.
+
+Otherwise, `lab-notes/queue.md` is the owner's booking list. Take the **first** unchecked item (`- [ ]`) under **待做** whose date is today or earlier, or that has no date, skipping items prefixed with `[discovery]` (those are handled by `scripts/auto-discovery.mjs`). Items with a future date wait.
 
 An item can be a topic, a URL of a page/technique to study, or both, plus notes. Treat the owner's notes as the brief (scope, angle, constraints), within the hard rules below. If it's a URL, study that page and build your own take on the technique it shows; don't clone the page.
 
@@ -103,6 +105,8 @@ Writing style:
 3. If the build fails and you can't fix it within a few attempts: `git restore src && git clean -fd src/components/experiments src/content/blog` to drop this run's files (never `git restore .`, which would wipe the owner's queue edits). Record the idea + failure reason in the `lab-notes/ideas.md` backlog; for a booked item, leave it unticked and add `（上次失敗：<reason>）` to it. Commit only `lab-notes/`, push, and report.
 
 ## 5. Commit and push
+
+> **CI mode:** When running inside CI (`CI=true`) or when the prompt instructs you not to commit/push, stop after updating `lab-notes/` and verifying `pnpm build` passes — the workflow handles `git add`, `git commit`, and `git push`.
 
 1. Required, every run: move the chosen idea into the **Done** list of `lab-notes/ideas.md`, and make sure the other candidates from step 1 are in **Backlog**. If it was a booked item, also tick it in `lab-notes/queue.md` and move it under **已完成** with the post link appended (`→ /blog/<slug>/`). Don't edit any other queue item. (`- YYYY-MM-DD [<title>](/blog/<slug>/) — source URL`).
 2. `git add` only the experiment folder, the post, and `lab-notes/` (ideas + queue). Check `git status` for anything unexpected first.
