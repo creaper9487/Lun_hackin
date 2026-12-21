@@ -6,6 +6,9 @@ Maintained by the scheduled `frontend-lab` run (see `.claude/skills/frontend-lab
 
 <!-- - idea — source URL -->
 
+- antirez/ds4：專攻 DeepSeek V4 Flash 的本機推論引擎，含磁碟 KV cache 與 Claude Code 串接方式 — https://github.com/antirez/ds4
+- ag-ui-protocol/ag-ui：把 agent 接進前端應用的 Agent-User Interaction Protocol — https://github.com/ag-ui-protocol/ag-ui
+- What's new in WebGPU (Chrome 157-160) — https://developer.chrome.com/blog/new-in-webgpu-157-160?hl=en
 - Shopify 在規模化上線 WebMCP 的經驗（origin trial） — https://developer.chrome.com/blog/ai-shopify-webmcp-origin-trial?hl=en
 - HeyGen hyperframes：用 HTML 寫影片並交給 Claude Code 或 Codex 剪輯 — https://github.com/heygen-com/hyperframes
 - CSS Wrapped 2026 年度回顧 — https://developer.chrome.com/blog/css-wrapped-2026?hl=en
@@ -16,5 +19,6 @@ Maintained by the scheduled `frontend-lab` run (see `.claude/skills/frontend-lab
 
 <!-- - YYYY-MM-DD [title](/blog/slug/) — source URL -->
 
+- 2026-12-21 [Safari 27.3 的 Threaded Animations：動畫加速範圍變大，程式碼不用改](/blog/2026-12-21-safari-27-3-threaded-animations/) — https://webkit.org/blog/18684/threaded-animations-in-safari-27-3/
 - 2026-12-17 [Chrome DevTools 的 agent context comments：在瀏覽器裡直接對 coding agent 下指令](/blog/2026-12-17-devtools-agent-context-comments/) — https://developer.chrome.com/blog/devtools-agents-context-comments
 - 2026-12-14 [context-mode：把工具輸出擋在 coding agent 的 context 之外](/blog/2026-12-14-context-mode-agent-context-sandbox/) — https://github.com/mksglu/context-mode
