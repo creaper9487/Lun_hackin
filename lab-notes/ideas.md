@@ -6,6 +6,8 @@ Maintained by the scheduled `frontend-lab` run (see `.claude/skills/frontend-lab
 
 <!-- - idea — source URL -->
 
+- view-transitions-mock 1.3.0：跟上 View Transitions Level 2 的非視覺 polyfill，可以測 fallback 邏輯 — https://github.com/GoogleChromeLabs/view-transitions-mock/releases/tag/v1.3.0
+- 21ar/open-ui：收集真實 UI 互動與動態模式的資料集，可以測試它對前端產出的影響 — https://github.com/21ar/open-ui
 - view-transitions-mock 1.2.0 新增 Element-Scoped View Transitions 的非視覺 polyfill，可以測試 fallback 邏輯 — https://github.com/GoogleChromeLabs/view-transitions-mock/releases/tag/1.2.0
 - kalil0321/reverse-api-engineer：把網站反向工程成有型別的 API client，搭配 coding agent 使用 — https://github.com/kalil0321/reverse-api-engineer
 - ui-ux-pro-max-skill：給 AI 的 UI/UX 設計知識 skill，可以實測對前端產出的影響 — https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
@@ -22,6 +24,7 @@ Maintained by the scheduled `frontend-lab` run (see `.claude/skills/frontend-lab
 
 <!-- - YYYY-MM-DD [title](/blog/slug/) — source URL -->
 
+- 2026-12-28 [Blood Browser：26 MB、沒有 Chromium 的 headless browser，值得拿來跑爬蟲與 agent 嗎](/blog/2026-12-28-blood-browser-chromium-free-headless/) — https://github.com/context-dot-dev/blood-browser
 - 2026-12-24 [NVIDIA NOCA：把 computer-use agent 的權限邊界放在模型外面](/blog/2026-12-24-nvidia-noca-computer-use-agent-external-controls/) — https://github.com/NVIDIA/NOCA
 - 2026-12-21 [Safari 27.3 的 Threaded Animations：動畫加速範圍變大，程式碼不用改](/blog/2026-12-21-safari-27-3-threaded-animations/) — https://webkit.org/blog/18684/threaded-animations-in-safari-27-3/
 - 2026-12-17 [Chrome DevTools 的 agent context comments：在瀏覽器裡直接對 coding agent 下指令](/blog/2026-12-17-devtools-agent-context-comments/) — https://developer.chrome.com/blog/devtools-agents-context-comments
