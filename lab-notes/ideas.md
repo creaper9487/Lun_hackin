@@ -6,6 +6,9 @@ Maintained by the scheduled `frontend-lab` run (see `.claude/skills/frontend-lab
 
 <!-- - idea — source URL -->
 
+- Ladybird 推出 Windows alpha，可以測試獨立瀏覽器引擎的相容性與渲染差異 — https://ladybird.org/posts/windows-alpha/
+- Chrome DevTools 進入 agent 時代一週年的整體架構回顧 — https://developer.chrome.com/blog/chrome-devtools-agentic-era-2026?hl=en
+- 16MB 的 WebAssembly 語音辨識，適合做瀏覽器端離線輸入實驗 — https://chuanqisun.github.io/warp-stt/
 - view-transitions-mock 1.3.0：跟上 View Transitions Level 2 的非視覺 polyfill，可以測 fallback 邏輯 — https://github.com/GoogleChromeLabs/view-transitions-mock/releases/tag/v1.3.0
 - 21ar/open-ui：收集真實 UI 互動與動態模式的資料集，可以測試它對前端產出的影響 — https://github.com/21ar/open-ui
 - view-transitions-mock 1.2.0 新增 Element-Scoped View Transitions 的非視覺 polyfill，可以測試 fallback 邏輯 — https://github.com/GoogleChromeLabs/view-transitions-mock/releases/tag/1.2.0
@@ -24,6 +27,7 @@ Maintained by the scheduled `frontend-lab` run (see `.claude/skills/frontend-lab
 
 <!-- - YYYY-MM-DD [title](/blog/slug/) — source URL -->
 
+- 2026-12-31 [Impeccable：給 coding agent 一套設計指令，再加一個不靠 LLM 的 slop 偵測器](/blog/2026-12-31-impeccable-design-skill-slop-detector/) — https://github.com/pbakaus/impeccable
 - 2026-12-28 [Blood Browser：26 MB、沒有 Chromium 的 headless browser，值得拿來跑爬蟲與 agent 嗎](/blog/2026-12-28-blood-browser-chromium-free-headless/) — https://github.com/context-dot-dev/blood-browser
 - 2026-12-24 [NVIDIA NOCA：把 computer-use agent 的權限邊界放在模型外面](/blog/2026-12-24-nvidia-noca-computer-use-agent-external-controls/) — https://github.com/NVIDIA/NOCA
 - 2026-12-21 [Safari 27.3 的 Threaded Animations：動畫加速範圍變大，程式碼不用改](/blog/2026-12-21-safari-27-3-threaded-animations/) — https://webkit.org/blog/18684/threaded-animations-in-safari-27-3/
